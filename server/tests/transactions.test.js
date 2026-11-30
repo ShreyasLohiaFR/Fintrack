@@ -106,7 +106,7 @@ describe('POST /api/transactions', () => {
     expect(res.body.success).toBe(false);
   });
 
-  it.each([true, false, [1500], { value: 1500 }, null])('rejects a nonnumeric amount %j', async (amount) => {
+  it.each([true, false, [1500], { value: 1500 }, null].map(value => [value]))('rejects a nonnumeric amount %j', async (amount) => {
     const res = await authed(token).post('/api/transactions').send({ ...VALID_EXPENSE, amount });
     expect(res.status).toBe(400);
     expect(res.body.success).toBe(false);
@@ -364,7 +364,7 @@ describe('PUT /api/transactions/:id', () => {
     expect(res.status).toBe(400);
   });
 
-  it.each([true, [2000], { value: 2000 }, null])('rejects a nonnumeric update %j without changing the amount', async (amount) => {
+  it.each([true, [2000], { value: 2000 }, null].map(value => [value]))('rejects a nonnumeric update %j without changing the amount', async (amount) => {
     const tx = await createTransaction(token);
     const res = await authed(token).put(`/api/transactions/${tx._id}`).send({ amount });
     expect(res.status).toBe(400);
