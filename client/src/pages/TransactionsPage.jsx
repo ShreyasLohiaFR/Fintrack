@@ -4,6 +4,7 @@ import { getTransactions, addTransaction, updateTransaction, deleteTransaction }
 import { formatCurrency, formatDate, toDateInputValue, todayInputValue, getCurrency } from '../utils/formatters';
 import { INCOME_CATEGORIES, EXPENSE_CATEGORIES } from '../utils/constants';
 import { apiErrorMessage } from '../utils/apiError';
+import { csvText } from '../utils/csv';
 import Button from '../components/common/Button';
 import Modal from '../components/common/Modal';
 
@@ -150,17 +151,16 @@ const TransactionsPage = () => {
         current += 1;
       } while (current <= lastPage);
 
-      const wrap = (value) => `"${String(value ?? '').replace(/"/g, '""')}"`;
       const header = ['Date', 'Type', 'Category', 'Description', 'Amount', 'Notes'];
       const rows = all.map((transaction) => [
-        formatDate(transaction.date),
-        transaction.type,
-        transaction.category,
-      wrap(transaction.description),
-      transaction.amount,
-      wrap(transaction.notes || '')
-    ]);
-    const csv = [header.join(','), ...rows.map((row) => row.join(','))].join('\n');
+        csvText(formatDate(transaction.date)),
+        csvText(transaction.type),
+        csvText(transaction.category),
+        csvText(transaction.description),
+        Number.isFinite(transaction.amount) ? String(transaction.amount) : '',
+        csvText(transaction.notes)
+      ]);
+      const csv = [header.join(','), ...rows.map((row) => row.join(','))].join('\r\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
