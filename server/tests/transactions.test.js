@@ -106,6 +106,18 @@ describe('POST /api/transactions', () => {
     expect(res.body.success).toBe(false);
   });
 
+  it.each([true, false, [1500], { value: 1500 }, null])('rejects a nonnumeric amount %j', async (amount) => {
+    const res = await authed(token).post('/api/transactions').send({ ...VALID_EXPENSE, amount });
+    expect(res.status).toBe(400);
+    expect(res.body.success).toBe(false);
+  });
+
+  it('accepts numeric string amounts for existing clients', async () => {
+    const res = await authed(token).post('/api/transactions').send({ ...VALID_EXPENSE, amount: '1500.25' });
+    expect(res.status).toBe(201);
+    expect(res.body.data.amount).toBe(1500.25);
+  });
+
   it('returns 400 for invalid transaction type', async () => {
     const res = await authed(token).post('/api/transactions').send({ ...VALID_EXPENSE, type: 'transfer' });
     expect(res.status).toBe(400);
@@ -332,6 +344,14 @@ describe('PUT /api/transactions/:id', () => {
     const tx = await createTransaction(token);
     const res = await authed(token).put(`/api/transactions/${tx._id}`).send({ amount: -1 });
     expect(res.status).toBe(400);
+  });
+
+  it.each([true, [2000], { value: 2000 }, null])('rejects a nonnumeric update %j without changing the amount', async (amount) => {
+    const tx = await createTransaction(token);
+    const res = await authed(token).put(`/api/transactions/${tx._id}`).send({ amount });
+    expect(res.status).toBe(400);
+    const persisted = await authed(token).get(`/api/transactions/${tx._id}`);
+    expect(persisted.body.data.amount).toBe(VALID_EXPENSE.amount);
   });
 
   it('returns 400 when updating type to invalid value', async () => {

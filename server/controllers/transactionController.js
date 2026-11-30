@@ -43,6 +43,13 @@ const parseFilterDate = (value) => {
 // Escape regex metacharacters so user-provided search text is matched literally.
 const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+// Accept JSON numbers and numeric strings from existing clients, never coercible arrays or booleans.
+const parseAmount = (value) => {
+  if (typeof value !== 'number' && typeof value !== 'string') return NaN;
+  if (typeof value === 'string' && value.trim() === '') return NaN;
+  return Number(value);
+};
+
 const SORT_OPTIONS = ['date', '-date', 'amount', '-amount'];
 
 exports.getTransactions = async (req, res, next) => {
@@ -165,7 +172,7 @@ exports.getTransaction = async (req, res, next) => {
 exports.addTransaction = async (req, res, next) => {
   try {
     const { amount, type, category, description, date, notes } = req.body;
-    const parsedAmount = Number(amount);
+    const parsedAmount = parseAmount(amount);
 
     if (!type || !category || !description || !Number.isFinite(parsedAmount)) {
       return res.status(400).json({ success: false, message: 'Amount, type, category, and description are required' });
@@ -229,7 +236,7 @@ exports.updateTransaction = async (req, res, next) => {
     }
 
     if (amount !== undefined) {
-      const parsedAmount = Number(amount);
+      const parsedAmount = parseAmount(amount);
       if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
         return res.status(400).json({ success: false, message: 'Amount must be greater than zero' });
       }
