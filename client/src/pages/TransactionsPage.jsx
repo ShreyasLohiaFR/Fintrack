@@ -196,21 +196,21 @@ const TransactionsPage = () => {
       </div>
 
       <form className="filters card" onSubmit={handleSearchSubmit}>
-        <input name="search" value={filters.search} onChange={handleFilterChange} placeholder="Search description" />
-        <select name="type" value={filters.type} onChange={handleFilterChange}>
+        <input name="search" aria-label="Search descriptions" value={filters.search} onChange={handleFilterChange} placeholder="Search description" />
+        <select name="type" aria-label="Filter by transaction type" value={filters.type} onChange={handleFilterChange}>
           <option value="">All types</option>
           <option value="income">Income</option>
           <option value="expense">Expense</option>
         </select>
-        <select name="category" value={filters.category} onChange={handleFilterChange}>
+        <select name="category" aria-label="Filter by category" value={filters.category} onChange={handleFilterChange}>
           <option value="">All categories</option>
           {[...new Set(filterCategories)].map((category) => (
             <option key={category} value={category}>{category}</option>
           ))}
         </select>
         <div style={{ display: 'flex', gap: '0.5rem' }}>
-          <input type="date" name="startDate" value={filters.startDate} onChange={handleFilterChange} />
-          <input type="date" name="endDate" value={filters.endDate} onChange={handleFilterChange} />
+          <input type="date" name="startDate" aria-label="Start date" value={filters.startDate} onChange={handleFilterChange} />
+          <input type="date" name="endDate" aria-label="End date" value={filters.endDate} onChange={handleFilterChange} />
         </div>
         <Button type="submit" variant="secondary">Search</Button>
       </form>
