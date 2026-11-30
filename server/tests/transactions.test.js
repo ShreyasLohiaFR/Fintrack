@@ -272,6 +272,24 @@ describe('GET /api/transactions', () => {
     expect(res.body.page).toBe(1);
   });
 
+  it.each(['date', '-date', 'amount', '-amount'])('uses stable ordering for tied values with sort=%s', async (sort) => {
+    const ids = [];
+    for (let i = 0; i < 5; i++) {
+      const tx = await createTransaction(token, { ...VALID_EXPENSE, description: `Tied ${i}` });
+      ids.push(tx._id);
+    }
+    const expected = ids.sort();
+    if (sort.startsWith('-')) expected.reverse();
+    const actual = [];
+    for (let page = 1; page <= 3; page++) {
+      const res = await authed(token).get(`/api/transactions?sort=${sort}&page=${page}&limit=2`);
+      expect(res.status).toBe(200);
+      actual.push(...res.body.data.map(tx => tx._id));
+    }
+    expect(actual).toEqual(expected);
+    expect(new Set(actual).size).toBe(5);
+  });
+
   it('returns 400 for page=0', async () => {
     const res = await authed(token).get('/api/transactions?page=0&limit=10');
     expect(res.status).toBe(400);

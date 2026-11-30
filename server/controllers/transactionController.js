@@ -57,6 +57,9 @@ exports.getTransactions = async (req, res, next) => {
     const { type, category, startDate, endDate, sort = '-date', search, page, limit } = req.query;
     const query = { user: req.user.id };
     const sortBy = SORT_OPTIONS.includes(sort) ? sort : '-date';
+    // A unique tie-breaker gives equal dates or amounts a deterministic order across pages.
+    const descending = sortBy.startsWith('-');
+    const sortSpec = { [descending ? sortBy.slice(1) : sortBy]: descending ? -1 : 1, _id: descending ? -1 : 1 };
 
     // Reject repeated or structured query parameters before building Mongo filters.
     if ([type, category, startDate, endDate, sort, search, page, limit].some(
@@ -120,7 +123,7 @@ exports.getTransactions = async (req, res, next) => {
 
     if (wantsPaging) {
       const [rows, total, typeTotals] = await Promise.all([
-        Transaction.find(query).sort(sortBy).skip((pageNum - 1) * limitNum).limit(limitNum),
+        Transaction.find(query).sort(sortSpec).skip((pageNum - 1) * limitNum).limit(limitNum),
         Transaction.countDocuments(query),
         Transaction.aggregate([
           { $match: { ...query, user: req.user._id } },
@@ -143,7 +146,7 @@ exports.getTransactions = async (req, res, next) => {
       });
     }
 
-    const transactions = await Transaction.find(query).sort(sortBy);
+    const transactions = await Transaction.find(query).sort(sortSpec);
 
     res.status(200).json({
       success: true,
