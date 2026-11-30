@@ -1,9 +1,10 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { X } from 'lucide-react';
 import './common.css';
 
 const Modal = ({ isOpen, onClose, title, children }) => {
   const dialogRef = useRef(null);
+  const titleId = useId();
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -22,12 +23,13 @@ const Modal = ({ isOpen, onClose, title, children }) => {
     <dialog
       ref={dialogRef}
       className="modal-dialog"
+      aria-labelledby={titleId}
       onClick={handleBackdropClick}
       onClose={onClose}
     >
       <div className="modal-header">
-        <h3>{title}</h3>
-        <button className="modal-close" onClick={onClose} aria-label="Close">
+        <h3 id={titleId}>{title}</h3>
+        <button type="button" className="modal-close" onClick={onClose} aria-label="Close">
           <X size={20} />
         </button>
       </div>

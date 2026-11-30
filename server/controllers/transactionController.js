@@ -43,6 +43,13 @@ const parseFilterDate = (value) => {
 // Escape regex metacharacters so user-provided search text is matched literally.
 const escapeRegex = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+// Accept JSON numbers and numeric strings from existing clients, never coercible arrays or booleans.
+const parseAmount = (value) => {
+  if (typeof value !== 'number' && typeof value !== 'string') return NaN;
+  if (typeof value === 'string' && value.trim() === '') return NaN;
+  return Number(value);
+};
+
 const SORT_OPTIONS = ['date', '-date', 'amount', '-amount'];
 
 exports.getTransactions = async (req, res, next) => {
@@ -50,6 +57,9 @@ exports.getTransactions = async (req, res, next) => {
     const { type, category, startDate, endDate, sort = '-date', search, page, limit } = req.query;
     const query = { user: req.user.id };
     const sortBy = SORT_OPTIONS.includes(sort) ? sort : '-date';
+    // A unique tie-breaker gives equal dates or amounts a deterministic order across pages.
+    const descending = sortBy.startsWith('-');
+    const sortSpec = { [descending ? sortBy.slice(1) : sortBy]: descending ? -1 : 1, _id: descending ? -1 : 1 };
 
     // Reject repeated or structured query parameters before building Mongo filters.
     if ([type, category, startDate, endDate, sort, search, page, limit].some(
@@ -113,7 +123,7 @@ exports.getTransactions = async (req, res, next) => {
 
     if (wantsPaging) {
       const [rows, total, typeTotals] = await Promise.all([
-        Transaction.find(query).sort(sortBy).skip((pageNum - 1) * limitNum).limit(limitNum),
+        Transaction.find(query).sort(sortSpec).skip((pageNum - 1) * limitNum).limit(limitNum),
         Transaction.countDocuments(query),
         Transaction.aggregate([
           { $match: { ...query, user: req.user._id } },
@@ -136,7 +146,7 @@ exports.getTransactions = async (req, res, next) => {
       });
     }
 
-    const transactions = await Transaction.find(query).sort(sortBy);
+    const transactions = await Transaction.find(query).sort(sortSpec);
 
     res.status(200).json({
       success: true,
@@ -165,7 +175,7 @@ exports.getTransaction = async (req, res, next) => {
 exports.addTransaction = async (req, res, next) => {
   try {
     const { amount, type, category, description, date, notes } = req.body;
-    const parsedAmount = Number(amount);
+    const parsedAmount = parseAmount(amount);
 
     if (!type || !category || !description || !Number.isFinite(parsedAmount)) {
       return res.status(400).json({ success: false, message: 'Amount, type, category, and description are required' });
@@ -229,7 +239,7 @@ exports.updateTransaction = async (req, res, next) => {
     }
 
     if (amount !== undefined) {
-      const parsedAmount = Number(amount);
+      const parsedAmount = parseAmount(amount);
       if (!Number.isFinite(parsedAmount) || parsedAmount <= 0) {
         return res.status(400).json({ success: false, message: 'Amount must be greater than zero' });
       }
